@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gợi Ý Mua Sắm AI - Phân Tích Giỏ Hàng</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f6; color: #333; }
+        .header-banner { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); color: white; padding: 40px 0; margin-bottom: 30px; border-radius: 0 0 20px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .card { border: none; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .card-header { background-color: white; border-bottom: 1px solid #eee; border-radius: 15px 15px 0 0 !important; padding: 20px 25px; font-weight: 600; }
+        .form-label { font-weight: 600; color: #555; }
+        .btn-custom { border-radius: 8px; padding: 10px 25px; font-weight: 600; transition: all 0.3s; }
+        .btn-apriori { background-color: #4e73df; color: white; }
+        .btn-apriori:hover { background-color: #2e59d9; color: white; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(78, 115, 223, 0.3); }
+        .btn-fp { background-color: #1cc88a; color: white; }
+        .btn-fp:hover { background-color: #17a673; color: white; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(28, 200, 138, 0.3); }
+        .table-hover tbody tr:hover { background-color: #f8f9fc; }
+        .badge-metric { font-size: 0.9em; padding: 6px 12px; border-radius: 6px; }
+        .consequent-item { color: #1cc88a; font-weight: 700; }
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.85); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; }
+    </style>
+</head>
+<body>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="mt-4 text-primary fw-bold">Đang phân tích dữ liệu...</h4>
+        <p class="text-muted">Quá trình này có thể mất vài giây, thuật toán đang tìm kiếm các luật kết hợp tốt nhất.</p>
+    </div>
+
+    <div class="header-banner text-center">
+        <div class="container">
+            <h1 class="fw-bold"> Hệ Thống Phân Tích Giỏ Hàng AI</h1>
+            <p class="lead mb-0">Khám phá hành vi mua sắm và tối ưu gợi ý sản phẩm</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header fs-5">
+                <i class="fa-solid fa-sliders me-2 text-primary"></i> Cấu Hình Thuật Toán
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" enctype="multipart/form-data" id="analysisForm">
+                    <div class="row g-4">
+                        <div class="col-md-12">
+                            <label class="form-label">Tải lên dữ liệu hóa đơn (Excel/CSV)</label>
+                            <input class="form-control" type="file" name="file" required accept=".csv, .xlsx, .xls">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" title="Tần suất xuất hiện tối thiểu của tập phổ biến">Min Support (Độ hỗ trợ)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-percent text-secondary"></i></span>
+                                <input type="number" class="form-control" step="0.01" name="support" value="0.02" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" title="Độ tin cậy của luật kết hợp">Min Confidence (Độ tin cậy)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-bullseye text-secondary"></i></span>
+                                <input type="number" class="form-control" step="0.05" name="confidence" value="0.5" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Tra cứu nhanh sản phẩm cụ thể (Tùy chọn)</label>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-secondary"></i></span>
+                                <input type="text" class="form-control" name="search_item" placeholder="VD: BAG, MUG... (Có thể nhập nhiều sản phẩm cách nhau bằng dấu phẩy)" value="{{ search_item }}">
+                            </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="one_to_one" id="oneToOne" value="yes">
+                                <label class="form-check-label text-muted" for="oneToOne" style="font-size: 0.95rem;">
+                                    Chỉ hiển thị các luật đơn giản (Mua 1 món <i class="fa-solid fa-arrow-right mx-1"></i> Gợi ý món khác)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12 text-center mt-4">
+                            <button type="submit" name="algorithm" value="apriori" class="btn btn-custom btn-apriori me-3" onclick="showLoading()">
+                                 Chạy Apriori
+                            </button>
+                            <button type="submit" name="algorithm" value="fpgrowth" class="btn btn-custom btn-fp me-3" onclick="showLoading()">
+                                 Chạy FP-Growth
+                            </button>
+                            <button type="submit" name="algorithm" value="eclat" class="btn btn-custom btn-apriori me-3" onclick="showLoading()" style="background-color:#e67e22;border-color:#e67e22;">
+                                 Chạy Eclat
+                            </button>
+                            <button type="submit" name="algorithm" value="apriori_pruned" class="btn btn-custom btn-fp" onclick="showLoading()" style="background-color:#17a2b8;border-color:#17a2b8;">
+                                 Chạy Apriori+ (max_len=3)
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if error_msg %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
+            <strong><i class="fa-solid fa-triangle-exclamation me-2"></i> Lỗi!</strong> {{ error_msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        {% if rules %}
+        <div class="card mb-5">
+            <div class="card-header d-flex justify-content-between align-items-center fs-5">
+                <span><i class="fa-solid fa-chart-simple me-2 text-success"></i> Dashboard Kết Quả - Thuật toán <strong>{{ algorithm }}</strong></span>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-2"><i class="fa-regular fa-clock me-1 text-primary"></i> Hoàn thành trong {{ runtime }} giây</span>
+            </div>
+            <div class="card-body p-4">
+
+                <div class="row text-center mb-4 g-3">
+                    <div class="col-md-4">
+                        <div class="p-4 bg-white rounded-3 border shadow-sm h-100">
+                            <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Dữ liệu hóa đơn ban đầu</h6>
+                            <h3 class="mb-0 text-secondary">{{ rows_before }} <small class="text-muted fw-normal" style="font-size: 1rem;">dòng</small></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-4 bg-white rounded-3 border shadow-sm h-100">
+                            <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Dữ liệu sau khi làm sạch</h6>
+                            <h3 class="mb-0 text-primary">{{ rows_after }} <small class="text-muted fw-normal" style="font-size: 1rem;">dòng</small></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-4 bg-white rounded-3 border shadow-sm h-100">
+                            <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Tổng số luật tìm thấy</h6>
+                            <h3 class="mb-0 text-success">{{ total_rules }} <small class="text-muted fw-normal" style="font-size: 1rem;">luật</small></h3>
+                        </div>
+                    </div>
+                </div>
+
+                {% if search_item %}
+                <div class="alert alert-info py-3 border-0 shadow-sm">
+                    <i class="fa-solid fa-filter me-2"></i> Đang hiển thị kết quả lọc cho: <strong>"{{ search_item }}"</strong>
+                </div>
+                {% endif %}
+
+                <h5 class="mb-3 fw-bold text-secondary"><i class="fa-solid fa-list me-2"></i> Chi tiết các luật kết hợp</h5>
+                <div class="table-responsive rounded border">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" width="35%" class="py-3 px-3">Khách đã mua (Antecedents)</th>
+                                <th scope="col" width="35%" class="py-3 px-3">Có xu hướng mua thêm (Consequents)</th>
+                                <th scope="col" class="text-center py-3">Support</th>
+                                <th scope="col" class="text-center py-3">Confidence</th>
+                                <th scope="col" class="text-center py-3">Lift</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rules %}
+                            <tr>
+                                <td class="px-3">{{ row.antecedents }}</td>
+                                <td class="consequent-item px-3"><i class="fa-solid fa-arrow-right me-2 text-muted" style="font-size: 0.8rem;"></i>{{ row.consequents }}</td>
+                                <td class="text-center"><span class="badge bg-secondary bg-opacity-75 badge-metric">{{ row.support }}</span></td>
+                                <td class="text-center"><span class="badge bg-primary badge-metric">{{ row.confidence }}</span></td>
+                                <td class="text-center"><span class="badge bg-danger badge-metric">{{ row.lift }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end mt-2">
+                    <small class="text-muted"><i class="fa-solid fa-circle-info me-1"></i> Bảng đang hiển thị tối đa 50 luật có độ nâng (Lift) cao nhất.</small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showLoading() {
+            if (document.getElementById('analysisForm').checkValidity()) {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+            }
+        }
+    </script>
+</body>
+</html>
